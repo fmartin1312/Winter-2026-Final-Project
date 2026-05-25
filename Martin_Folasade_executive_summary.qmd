@@ -1,0 +1,28 @@
+---
+title: "Executive Summary"
+subtitle: |
+  | Final Project 
+  | Data Science 2 with R (STAT 301-2)
+author: "Folasade Martin"
+date: today
+format: html
+editor: visual
+---
+
+::: {.callout-tip icon="false"}
+## Github Repo Link
+
+[Folasade's Repo Link](https://github.com/stat301-2-2026-winter/final-project-2-fmartin1312.git)
+:::
+
+The primary objective of this report was to develop and evaluate a series of predictive models to understand the factors driving student exam performance. Using a data set of 20,000 observations, the study aimed to determine if a student’s final score could be accurately predicted using key behavioral and academic metrics like hours studied, attendance, and previous scores. By comparing baseline models against complex machine learning algorithms, this research sought to identify the optimal region of model complexity required to provide actionable academic insights.
+
+The analysis revealed a clear "simpler is better" trend in model performance. While complex tree-based models were tested, the **Ordinary Least Squares (OLS)** linear regression emerged as the most effective model, achieving the lowest error rates.
+
+The findings confirm that student performance in this population follows a strongly linear path, where consistent inputs like attendance and study time yield predictable academic gains. However, a key limitation was identified at the upper end of the scoring spectrum, where the model systematically under-predicted elite performers.
+
+Next steps should involve shifting the research focus toward non-cognitive variables, such as test-taking anxiety, student grit, or prior GPA, to capture the nuances of high-achieving outliers. Ultimately, this project demonstrates that while basic academic behaviors are the strongest predictors for the majority of students, future modeling must incorporate qualitative "quality of study" metrics to create a truly comprehensive map of academic excellence.
+
+### Comment on Generative AI Use
+
+Google Gemini was used to help write up the executive summary. Tool was asked to derive major results and conclusions from final report HTML file.

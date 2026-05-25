@@ -1,0 +1,196 @@
+---
+title: "Final Project STAT 301-2"
+subtitle: |
+  | Final Project 
+  | Data Science 2 with R (STAT 301-2)
+author: "Folasade Martin"
+pagetitle: "Final Folasade Martin"
+date: today
+
+format:
+  html:
+    toc: true
+    embed-resources: true
+    
+execute:
+  warning: false
+
+from: markdown+emoji 
+reference-location: margin
+citation-location: margin
+---
+
+```{r}
+#| echo: false
+
+library(tidyverse)
+library(naniar)
+
+student_performance <- read_csv("data/StudentPerformanceFactors.csv")
+```
+
+::: {.callout-tip icon=false}
+
+## Github Repo Link
+[Folasade's Repo Link](https://github.com/stat301-2-2026-winter/final-project-2-fmartin1312.git)
+
+:::
+
+## Introduction
+
+For my final project, I want to examine which situational factors have an affect on students' exam scores. This is an inferential problem as I want to understand what can influence a student's score rather than predicting their future score. The outcome variable I will be using is `Exam Score`, making this a regression problem as well. I am interested in investigating this because it is useful to know what variables have an impact in students' lives. Many students are able to overcome adversities to achieve academic excellence, but are there factors that can me mitigated so that they do not have to face as much of a struggle. That is why a predictive model would be beneficial for this problem, so the variables that have more of an impact can be more greatly addressed for the benefit of the student. I am taking a social policy class that is focused on education, and we often discuss policies that are in place to help students who might face these external struggles. I believe that a model such as this one could possibly be used by schools and governments to know how best help their students.
+
+### Data source
+
+For this project, I chose a data set that shows students' academic performance on their most recent exam, as well as their educational environment, learning resources, family history, and individual behaviors.[^1] I do not anticipate needing to join data sets because the current data set is sufficient, with 6607 observations and 20 variables, so I believe that there is enough material to create models.
+
+[^1]: Dataset came from `kaggle`. [Link to dataset](https://www.kaggle.com/datasets/ayeshasiddiqa123/student-perfirmance/data)
+
+## Data Overview
+
+### Data quality check
+
+As previously stated, the data set has 20 variables and 6,607 observations. There are 13 categorical variables and 7 numeric variables, and there are no special variable types.
+
+The data is tidy for the most part, but some of the character variables need to be transformed into factor variables. For example, `Parental_Involvement` is divided into "Low", "Medium", and "High", but is considered a character variable.
+
+@fig-1 shows that there are missing values from the variables: `Parent_Education_Level`, `Teacher_Quality`, and `Distance_from_Home`. This makes sense for `Parent_Education_Level`, as some students' parents might not have completed high school, so they will be considered when performing analysis, however, missing values will not be for the others because that information simply might not have been known.
+
+```{r}
+#| label: fig-1
+#| echo: FALSE
+
+gg_miss_var(student_performance) + 
+  labs(title = "Variables from Dataset with Missing Values", 
+       y = "# of Missing Values", 
+       x = "Variable")
+```
+
+### Target variable analysis
+
+@fig-2 shows the distribution of current exam scores, my target variable. The plot shows that the variable is currently right-skewed with the minority of students scoring over 75%. To address the skew, the logarithm of `Exam_Score` is going to be taken to make the distribution more normal.
+
+```{r}
+#| label: fig-2
+#| echo: FALSE
+
+ggplot(student_performance, aes(Exam_Score)) + 
+  geom_density() + 
+  labs(title = "Distribution of Students' Exam Scores", 
+       x = "Exam Score", 
+       y = "Density")
+```
+
+## Methods
+
+### Primary Assessment Metric
+
+My models will be used to solve a regression problem, **my primary assessment metric will be RMSE**, with MAE and R\^2 being supplementary metrics. I'm choosing this metric because it is highly interpretable, while also heavily penalizing large errors due to squaring the differences.
+
+### Data Splitting and Re-sampling
+
+For my data splitting, I am using an 80/20 training-testing split, meaning that 80% (5284 obs.) of the data set observations will be used to train my models and 20% (1323 obs.) will be used to test the models' effectiveness and accuracy.
+
+To increase the accuracy and reproducibility of my models, I am using standard cross-validation resampling. Because my data set has \~7000 observations, my folded data contains 10 folds with 5 repeats. This means that the data is split into 10 groups, and the model trains on 9 groups and tests on the remaining one. This is done 10 times so every group gets tested once. Then the entire process is repeated 5 times with different splits, and the results are averaged to get a more reliable estimate of performance.
+
+### Model Types
+
+The models with I will be using for my project are **null, OLS, lasso, ridge, random forest, boosted trees**.
+
+#### Null & Linear Models
+
+**Null:** This serves as the "baseline" by simply predicting the average score for every student, helping to see if the more complex models are actually adding any value.
+
+**OLS:** This serves as the classic "line of best fit" that tries to minimize the total distance between predictions and the actual data points.
+
+#### Regularized Models (Lasso & Ridge)
+
+**Lasso:** This model automatically simplifies the data by "shrinking" the impact of less important variables all the way to zero, effectively performing its own variable selection. The penalty will be tuned
+
+**Ridge:** Similar to Lasso, this model reduces the influence of less important variables to prevent overfitting, but it keeps all variables in the calculation by shrinking their impact without ever hitting zero.
+
+I will tune the **penalty** for both of these models, which controls how much the model "punishes" complex equations; this helps to find the sweet spot between a model that is too simple to be accurate and one that is too complex to work on new data.
+
+#### Tree-Based Models
+
+**Random Forest:** This model builds a "forest" of many independent decision trees and averages their results to produce a more stable and accurate prediction. I tuned for how many variables each tree can "see" at a split and how deep those trees can grow, which ensures the forest is made of diverse, independent trees that don't all make the same mistakes.
+
+**Boosted Trees:** Unlike Random Forest, this model builds trees one at a time, where each new tree specifically focuses on correcting the mistakes made by the previous ones. Along with the structure of the trees, I tuned the **learning rate**, which determines how quickly the model adapts to errors; this prevents the model from "memorizing" the training data too fast and missing the overall pattern.
+
+### Recipes
+
+For my project, I will be making **two recipes**: one for my linear and distance-based models (null, OLS, lasso, ridge), and one for my tree-based models (random forest & boosted trees).
+
+The steps for my first recipe are to predict a student’s score based on all other available data. To handle missing information, it fills in any gaps by using the middle value for numbers and the most frequent answer for categories. It will also convert descriptive categories into numerical "dummy" variables (1s and 0s). It then creates "interaction terms" to see if combinations of factors, like studying hard while also having high attendance, have a unique impact on the final score. Finally, the recipe cleans the data by removing any variables that provide no useful information (where every student has the same value) and "normalizes" the remaining numbers so that large scales, like test scores, don't accidentally overrule smaller scales, like hours of sleep.
+
+The steps for my second recipe are the exact same as the steps for the first, except there is **no step to normalize** the numeric variables because tree models **do not require scaling** because they are split on thresholds, not distances.
+
+## Model Building & Selection
+
+To re-iterate, **my primary assessment metric will be RMSE**. I'm choosing this metric because it is highly interpretable, while also heavily penalizing large errors due to squaring the differences.
+
+```{r}
+#| label: tbl-models
+#| tbl-cap: Model Performance
+#| echo: false
+
+load(file = "results/final_results/perf_metrics.rda")
+
+perf_metrics %>% 
+  knitr::kable() 
+```
+
+### Best tuning parameters for each model
+**Lasso & Ridge:** Showed lowest RMSE when *penalty = 0.001*. Because this penalty is quite small and close to zero, it suggests that, in the future, data doesn't need much simplification when fitting.
+
+**Raadom Forest:** Showed lowest RMSE when *mtry = 8*, *trees = 1000*, and *min_n = 2*. `min_n` is small, suggestinf that this is a very "deep" tree. Since lower values for `min_n` allow the model to get more specific, future fitting should test a grid that includes 1 or stays consistently at the lower end.
+
+**Boosted Tree:** Showed lowest RMSE when *mtry = 4*, *trees = 512*, *min_n = 20*, and *learn_rate = 0.0315*. Due to the moderate `learn_rate`, future fitting should tune for a much lower learning rate paired with a much higher number of trees to see if a slower, more careful "learning" process helps it capture the patterns better.
+
+### Model Evaluation
+@tbl-model shows a clear winner in terms of strategy: **Simpler is better**. The linear models (OLS, Lasso, and Ridge) were the most accurate because the relationship between your data and the students' scores is likely a straight line. OLS is the best here because it doesn't try to find complicated patterns that aren't actually there. Since Lasso and Ridge performed almost exactly like OLS, it tells us that the data is clean and doesn't have a lot of useless or distracting information that needs to be filtered out.
+
+On the other hand, the tree-based models (Random Forest and Boosted Trees) were less accurate because they are designed to find complexities. When a tree model looks at a straight-line relationship, it tries to approximate it using a series of jagged steps rather than one smooth line. This stepping process creates small errors at every turn, which is why their RMSE was higher. Finally, the Null model was nearly twice as bad as the best model, which proves that your specific predictors are incredibly valuable for making real-world predictions.
+
+Overall, based on @tbl-models, the **OLS model was the most accurate** because it had the lowest RMSE of **~0.0109**. 
+
+## Final Model Analysis
+```{r}
+#| label: tbl-final
+#| tbl-cap: OLS Final Performance
+#| echo: false
+
+load(file = "results/final_results/final_perf.rda")
+
+final_performance %>% 
+  knitr::kable() 
+```
+
+@tbl-final shows the RMSE, MAE, and R^2 for my OLS model when fitted with my testing data. The final model demonstrates strong predictive power, explaining 75.1% of the variance in student scores ($R^2 = 0.7515$). With a low test RMSE of 0.0126, the model proved to be stable and reliable, successfully generalizing its findings from the training phase to new, unseen student data.
+
+Since @tbl-final evaluates the log-10 scale of the students' scores, I still need to see how the model works to predict their actual exam scores.
+
+```{r}
+#| label: fig-3
+#| echo: false
+
+load(file = "results/final_results/result_plot.rda")
+
+result_plot
+```
+
+@fig-3 shows how well the OLS model predicts the students' exam scores when they are no longer on a log-10 scale. 
+The OLS model demonstrates high accuracy for the majority of students, particularly those scoring between 55 and 75. In this range, the predicted values track the actual scores almost perfectly, showing that the linear relationship between predictors, like study hours and attendance, is highly reliable for typical student performance. This precision makes the model a powerful tool for understanding the core drivers of academic success for the bulk of the population, far exceeding the capabilities of a baseline null model that would simply guess the same average for everyone.
+
+However, the model begins to systematically under-predict scores for high achievers who earn an 80 or above. For these students, the dots drift significantly below the perfect prediction line, suggesting that once a student reaches a certain threshold, factors not captured in the current data, such as prior knowledge, test-taking strategy, or natural aptitude, likely play a bigger role than just raw study time. Despite this limitation at the top end, the effort of building the model clearly pays off, as it provides a sophisticated, data-driven map of student outcomes that is significantly more nuanced and useful than a simple average. 
+
+## Conclusion
+
+In conclusion, while the OLS model serves as a highly effective tool for predicting typical academic outcomes, its tendency to under-predict high-achieving students opens the door for significant future work. To improve the model’s accuracy at the upper end of the scale, next steps should include the integration of more nuanced predictors, such as prior GPA, or specific subject scores, which might better capture the distinction between a good score and an elite one. This leads to a compelling new research question: To what extent do non-cognitive factors, like test-taking anxiety or grit, moderate the relationship between study hours and top-tier exam performance? By shifting the focus from purely quantitative inputs like "time spent" to qualitative measures of "study quality," we can refine these predictive models to be more inclusive of high-performing outliers, ultimately creating a more comprehensive map of the diverse paths to academic excellence.
+
+## References
+A. (2025). Student Academic Performance Dataset. Kaggle.com.
+[https://www.kaggle.com/datasets/ayeshasiddiqa123/student-perfirmance/data](https://www.kaggle.com/datasets/ayeshasiddiqa123/student-perfirmance/data)
+
+## Comment on Generative AI Use
+ChatGPT was used to help code recipes and determine what more complex feature engineering steps should be used to provide more accurate models. Google Gemini was used to help write up model descriptions, justifications for optimal hyperparameter tuning values, and summarizing major conclusions from results tables and graphs.  

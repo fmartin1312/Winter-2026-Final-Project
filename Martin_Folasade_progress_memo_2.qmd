@@ -1,0 +1,83 @@
+---
+title: "Progress Memo 2"
+subtitle: |
+  | Final Project 
+  | Data Science 2 with R (STAT 301-2)
+author: "Folasade Martin"
+pagetitle: "PM2 Folasade Martin"
+date: today
+
+format:
+  html:
+    toc: true
+    embed-resources: true
+    
+execute:
+  warning: false
+
+from: markdown+emoji 
+reference-location: margin
+citation-location: margin
+---
+
+::: {.callout-tip icon="false"}
+## Github Repo Link
+
+[Folasade's Repo Link](https://github.com/stat301-2-2026-winter/final-project-2-fmartin1312.git)
+:::
+
+```{r}
+#| echo: false 
+
+library(tidyverse)
+library(naniar)
+
+student_performance <- read_csv("data/StudentPerformanceFactors.csv")
+```
+
+## Primary Assessment Metric
+
+As stated in my previous progress memo, I will be using the `Student Performance` data set from kaggle, and my outcome variable is `Exam Score`.[^1] Because my models will be used to solve a regression problem, **my primary assessment metric will be RMSE**, with MAE and R\^2 being supplementary metrics. I'm choosing this metric because it is highly interpretable, while also heavily penalizing large errors due to squaring the differences.
+
+[^1]: Dataset came from `kaggle`. [Link to dataset](https://www.kaggle.com/datasets/ayeshasiddiqa123/student-perfirmance/data)
+
+## Analysis Plan
+
+### Data Splitting and Re-sampling
+
+For my data splitting, I am using an 80/20 training-testing split, meaning that 80% (5284 obs.) of the data set observations will be used to train my models and 20% (1323 obs.) will be used to test the models' effectiveness and accuracy.
+
+To increase the accuracy and reproducibility of my models, I am using standard cross-validation re-sampling. Because my data set has \~7000 observations, my folded data contains 10 folds with 5 repeats. This means that the data is split into 10 groups, and the model trains on 9 groups and tests on the remaining one. This is done 10 times so every group gets tested once. Then the entire process is repeated 5 times with different splits, and the results are averaged to get a more reliable estimate of performance.
+
+### Model Types
+
+The models with I will be using for my project are **null, OLS, lasso, ridge, random forest, boosted trees**.
+
+### Recipes
+
+For my project, I will be making **two recipes**: one for my linear and distance-based models (null, OLS, lasso, ridge), and one for my tree-based models (random forest & boosted trees).
+
+The steps for my first recipe, for now, are to remove all NA values by replacing them with estimates (`step_impute_mode()`), replacing all categorical variables with dummy variables (`step_dummy()`), removing all zero-variance predictors (`step_zv()`), and centering and standartizing all numerical variables (`step_normalize()`).
+
+The steps for my second recipe are the exact same as the steps for the first, except there is **no step to center and standardize** the numeric variables because tree models **do not require scaling** because they are split on thresholds, not distances.
+
+## Defined and Fitted Models
+
+### Null and OLS Model Results
+
+```{r}
+#| echo: false
+
+load(file = "results/final_results/perf_metrics.rda")
+
+perf_metrics %>% 
+  knitr::kable()
+```
+
+## Progress
+
+The table above shows that the OLS model has a lower RMSE than the null model, meaning that it is more accurate. This is a good sign that my recipes and models are operating properly, because generally, the more complex the model becomes, the better it should be performing.
+
+My next steps would be to add a step to my recipe that investigates interactions between my predicting variables, for example, school type and family income, or sleep hours and previous scores. Looking into interaction terms may capture relationships where the effect of one predictor depends on another predictor. I will also need to define and fit the rest of my models. I will play around with hyper-parameter values, but will most likely use the `tune()` function to determine the set of hyper-parameters that leads to the most reliant model. I then need to compare all the models to each other to determine which one performs the best, and fit it to my entire training data set, and ultimately, to my testing data set for a final comparison. I will also make a plot of predicted vs. actual values so that a clear, physical representation can be seen.
+
+The main issue that I can see myself running into is the long processing time for my random forest and boosted trees models, because they will be fitted on my folded data with 50 total folds. To minimize run time, I will use parallel processing so multiple folds can be examined at once.

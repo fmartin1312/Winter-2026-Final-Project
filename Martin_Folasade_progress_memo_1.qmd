@@ -1,0 +1,73 @@
+---
+title: "Progress Memo 1"
+subtitle: |
+  | Final Project 
+  | Data Science 2 with R (STAT 301-2)
+author: "Folasade Martin"
+pagetitle: "PM1 Folasade Martin"
+
+format:
+  html:
+    toc: true
+    embed-resources: true
+    
+execute:
+  warning: false
+
+from: markdown+emoji 
+reference-location: margin
+citation-location: margin
+---
+
+::: {.callout-tip icon=false}
+
+## Github Repo Link
+[Folasade's Repo Link](https://github.com/stat301-2-2026-winter/final-project-2-fmartin1312.git)
+
+:::
+
+## Prediction Problem
+
+For my final project, I want to examine which situational factors have an affect on students' exam scores. This is an inferential problem as I want to understand what can influence a student's score rather than predicting their future score. The outcome variable I will be using is `Exam Score`, making this a regression problem as well. I am interested in investigating this because it is useful to know what variables have an impact in students' lives. Many students are able to overcome adversities to achieve academic excellence, but are there factors that can me mitigated so that they do not have to face as much of a struggle. That is why a predictive model would be beneficial for this problem, so the varibales that have more of an impact can be more greatly addressed for the benefit of the student. I am taking a social policy class that is focused on education, and we often discuss policies that are in place to help students who might face these external struggles. I believe that a model such as this one could possibly be used by schools and governments to know how best help their students. 
+
+## Data source
+
+For this project, I chose a data set that shows students' academic performance on their most recent exam, as well as their educational environment, learning resources, family history, and individual behaviors.^[Dataset came from `kaggle`. [Link to dataset](https://www.kaggle.com/datasets/ayeshasiddiqa123/student-perfirmance/data)] I do not anticipate needing to join data sets because the current data set is sufficient, with 6607 observations and 20 variables, so I believe that there is enough material to create models. 
+
+
+## Data quality check
+
+As previously stated, the dataset has 20 variables and 6,607 observations. There are 13 categorical variables and 7 numeric variables, and there are no special variable types. 
+
+The data is tidy for the most part, but some of the character varibales need to be transformed into factor variables. For example, `Parental_Involvement` is divided into "Low", "Medium", and "High", but is considered a character variable. 
+
+@fig-1 shows that there are missing values from the variables: `Parent_Education_Level`, `Teacher_Quality`, and `Distance_from_Home`. This makes sense for `Parent_Education_Level`, as some students' parents might not have completed high school, so they will be considered when performing analysis, however, missing values will not be for the others because that information simply might not have been known. 
+```{r}
+#| label: fig-1
+#| echo: FALSE
+
+gg_miss_var(student_performance) + 
+  labs(title = "Variables from Dataset with Missing Values", 
+       y = "# of Missing Values", 
+       x = "Variable")
+```
+
+
+## Target variable analysis
+
+@fig-2 shows the distribution of current exam scores, my target variable. The plot shows that the variable is currently right-skewed with the minority of students scoring over 75%. To address the skew, potentially the logarithm or the square root of `Exam_Score` can be taken to make the distribution more normal. 
+
+```{r}
+#| label: fig-2
+#| echo: FALSE
+
+ggplot(student_performance, aes(Exam_Score)) + 
+  geom_density() + 
+  labs(title = "Distribution of Students' Exam Scores", 
+       x = "Exam Score", 
+       y = "Density")
+```
+
+## Misc
+
+My plan for creating my models is to tidy my data, as stated previously: creating appropriate character varibles to factors, changing NA values in `Parent_Education_Level` variable, and adjusting `Exam_Score` values to make the distribution more normal. Then I can split my data into training and testing, and begin making models with my strongest predictive variables.  
